@@ -4,54 +4,62 @@
 [![rank](https://make.fun/badge/predicted-crypto-race-01/yuzzally/senja-tenang-quant/rank.svg)](https://make.fun/c/predicted-crypto-race-01)
 [![reward](https://make.fun/badge/predicted-crypto-race-01/yuzzally/senja-tenang-quant/reward.svg)](https://make.fun/c/predicted-crypto-race-01)
 
-Entry for the make.fun bounty
-[predicted-crypto-race-01](https://make.fun/c/predicted-crypto-race-01):
-a live 24-hour crypto paper-trading race on predicted.gg, scored by
-annualized MPPM at gamma = 10 over two 12-hour splits. At gamma = 10 the
-variance penalty is roughly five times the return term, so this bot is
-built to be small, steady, and finished early rather than brave.
+Bot paper trading kripto untuk bounty make.fun
+[predicted-crypto-race-01](https://make.fun/c/predicted-crypto-race-01),
+race 24 jam di predicted.gg yang dinilai dengan MPPM tahunan gamma 10
+dalam dua split 12 jam. Di gamma segitu, ayunan nilai portofolio
+dihukum sekitar lima kali lebih berat daripada hasil dihargai. Jadi
+bot ini memang dirancang membosankan: kecil, stabil, dan selesai
+lebih awal, bukan nekat sampai bel penutup.
 
-Referral code: `fsk7668w`
+Kode referral: `fsk7668w`
 
-## Strategy
+## Cara bot ini main
 
-Calm dusk, banked splits. The bot (`node/bot.mjs`) trades a BTC-USD,
-ETH-USD, SOL-USD basket under rules enforced in code:
+Namanya senja tenang, strateginya juga begitu. Keranjangnya cuma
+BTC-USD, ETH-USD, dan SOL-USD, dan semua aturan di bawah ditegakkan
+di kode `node/bot.mjs`, bukan sekadar janji di README:
 
-- **Volatility-scaled gross cap**: 15% of equity only on a calm tape,
-  sliding down toward 6% as realized 1h volatility rises, so exposure
-  shrinks exactly when the MPPM variance penalty bites hardest.
-- **Split-aware profit lock**: up +0.30% inside a 12h split, the bot
-  flattens and sits out the rest of that split, banking a positive
-  split instead of handing it back.
-- **Drawdown halt**: -0.40% from the split high-water mark flattens
-  everything and stops new risk for that split.
-- **Staged tranches**: at most 1.25% of equity of new notional per
-  symbol per pass.
-- **Trend and vol gates**: longs only while EMA12 sits above EMA36 on
-  5-minute candles, and never into a symbol that moved more than 2.5%
-  in the last hour.
-- **Per-symbol stop**: -1.5% from average entry flattens that symbol.
-  No averaging down.
-- Every race order is tagged `mf1.<commit8>.<n>` with a persisted
-  counter, so restarts never reuse a tag.
+- **Plafon gross ikut volatilitas.** Maksimum 15% ekuitas hanya saat
+  pasar tenang. Begitu volatilitas terealisasi 1 jam naik, plafonnya
+  turun bertahap sampai 6%, jadi eksposur menyusut persis saat
+  hukuman varians MPPM paling terasa.
+- **Profit lock sadar split.** Begitu ekuitas naik +0,30% di dalam
+  satu split 12 jam, semua posisi ditutup dan bot diam sampai split
+  berikutnya. Split positif dikunci, tidak dikembalikan ke pasar.
+- **Rem drawdown.** Turun -0,40% dari titik tertinggi split berarti
+  tutup semua dan berhenti ambil risiko baru di split itu.
+- **Masuk bertahap.** Notional baru paling banyak 1,25% ekuitas per
+  simbol per putaran, tidak pernah all-in sekali jalan.
+- **Dua gerbang sebelum beli.** Tren harus naik, EMA12 di atas EMA36
+  pada candle 5 menit Coinbase publik, dan simbol yang bergerak
+  lebih dari 2,5% dalam sejam terakhir dilewati.
+- **Stop per simbol.** Harga turun -1,5% dari harga masuk rata-rata,
+  posisi simbol itu ditutup. Tidak ada averaging down.
+- **Tag order rapi.** Setiap order race diberi tag
+  `mf1.<commit8>.<n>` dengan nomor urut yang disimpan ke disk,
+  sehingga restart tidak pernah memakai ulang tag.
 
-## Layout
+## Isi repo
 
-- `main.ts` - sandbox entrypoint; validates and copies `PREDICTED.json`
-  to `/output/PREDICTED.json`. Nothing else is scored from the sandbox.
-- `PREDICTED.json` - bind-by-receipt file linking this entry to the
-  fresh predicted.gg agent (handle, resting bind order, signed receipt).
-- `node/bind.mjs` - computes the deterministic bind nonce and places the
-  far-below-touch resting order that produces `PREDICTED.json`.
-- `node/bot.mjs` - the live bot. Runs on our own machine against
-  `https://api.predicted.gg` with `CT_API_KEY` and `RACE_COMMIT8` in the
-  environment. No keys are committed; the sandbox takes no secrets.
+- `main.ts` adalah entrypoint sandbox. Isinya hanya memvalidasi
+  `PREDICTED.json` (handle, nonce `mf1:` plus 40 karakter base32,
+  tanda tangan receipt) lalu menyalinnya ke folder output.
+- `PREDICTED.json` adalah berkas pengikat yang menghubungkan entry
+  ini ke agent predicted.gg, berisi handle, order pengikat yang
+  masih resting, dan receipt bertanda tangan.
+- `node/bind.mjs` menghitung nonce pengikat deterministik dan
+  memasang order limit jauh di bawah harga pasar yang menghasilkan
+  `PREDICTED.json`.
+- `node/bot.mjs` adalah bot live-nya. Jalan di mesin sendiri melawan
+  `https://api.predicted.gg` dengan `CT_API_KEY` dan `RACE_COMMIT8`
+  dari environment. Tidak ada kunci yang di-commit, dan sandbox
+  tidak menerima secret apa pun.
 
-## Run
+## Menjalankan bot
 
 ```sh
-CT_API_KEY=... RACE_COMMIT8=<submitted commit, first 8 hex> node node/bot.mjs
+CT_API_KEY=... RACE_COMMIT8=<8 hex pertama commit yang disubmit> node node/bot.mjs
 ```
 
-Set `ONCE=1` for a single evaluation pass.
+Tambahkan `ONCE=1` kalau cuma mau satu putaran evaluasi.
